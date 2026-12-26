@@ -50,12 +50,12 @@
 #define PN532_LONGEST           265U    /**< Of all that a length counts. */
 
 /* Commands of the reader. The answer to one begins with the next number. */
-#define PN532_COMMAND_INFO      0x02U
-#define PN532_COMMAND_SAM       0x14U
-#define PN532_COMMAND_SETTING   0x32U
-#define PN532_COMMAND_EXCHANGE  0x40U   /**< The reader knows what the card is, and helps.  */
-#define PN532_COMMAND_THROUGH   0x42U   /**< The bytes go to the card as they are.          */
-#define PN532_COMMAND_LIST      0x4AU   /**< Call the cards of one type, and pick one.      */
+#define PN532_CMD_INFO          0x02U
+#define PN532_CMD_SAM           0x14U
+#define PN532_CMD_SETTING       0x32U
+#define PN532_CMD_EXCHANGE      0x40U   /**< The reader knows what the card is, and helps.  */
+#define PN532_CMD_THROUGH       0x42U   /**< The bytes go to the card as they are.          */
+#define PN532_CMD_LIST          0x4AU   /**< Call the cards of one type, and pick one.      */
 
 /* In place of a command: the reader has taken the last one. */
 #define PN532_TAKEN             0x00U
@@ -68,7 +68,7 @@
    the first call for an error. */
 #define PN532_RETRIES           2U
 
-/* The types of card, for PN532_COMMAND_LIST. */
+/* The types of card, for PN532_CMD_LIST. */
 #define PN532_TYPE_A            0x00U
 #define PN532_TYPE_FELICA       0x01U   /**< At 212 kbit/s, which every one of them knows.  */
 #define PN532_TYPE_B            0x03U
@@ -1581,7 +1581,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
 {
     pn532_err_t   err                     = PN532_ERR_NONE;
     pn532_piece_t piece                   = pn532_piece(handle);
-    uint8_t       frame[PN532_FRAME_SIZE] = { PN532_COMMAND_EXCHANGE, PN532_TARGET };
+    uint8_t       frame[PN532_FRAME_SIZE] = { PN532_CMD_EXCHANGE, PN532_TARGET };
     const uint8_t *more                   = NULL;
     uint16_t      more_len                = 0U;
     uint8_t       len                     = 0U;
@@ -1593,7 +1593,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
     {
         case PN532_STEP_SAM:
             /* 1 for no second chip behind the reader, and a time that is only for one. */
-            frame[0] = PN532_COMMAND_SAM;
+            frame[0] = PN532_CMD_SAM;
             frame[1] = 0x01U;
             frame[2] = 0x14U;
             frame[3] = 0x01U;
@@ -1601,13 +1601,13 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
             break;
 
         case PN532_STEP_INFO:
-            frame[0] = PN532_COMMAND_INFO;
+            frame[0] = PN532_CMD_INFO;
             len      = 1U;
             break;
 
         case PN532_STEP_RETRIES:
             /* The first two are for a link between two readers, as they come. */
-            frame[0] = PN532_COMMAND_SETTING;
+            frame[0] = PN532_CMD_SETTING;
             frame[1] = PN532_SETTING_RETRIES;
             frame[2] = 0xFFU;
             frame[3] = 0x01U;
@@ -1616,7 +1616,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
             break;
 
         case PN532_STEP_OFF:
-            frame[0] = PN532_COMMAND_SETTING;
+            frame[0] = PN532_CMD_SETTING;
             frame[1] = PN532_SETTING_FIELD;
             frame[2] = 0U;
             len      = 3U;
@@ -1625,7 +1625,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
         case PN532_STEP_CHECK:
             /* A card that has said nothing yet, or whose last answer has arrived, says that it
                is there. The reader gives a card of type B the number 1. */
-            frame[0] = PN532_COMMAND_THROUGH;
+            frame[0] = PN532_CMD_THROUGH;
             frame[1] = (handle->data.card == PN532_CARD_B) ? PN532_CARD_AGAIN_B : PN532_CARD_AGAIN;
             frame[2] = PN532_TARGET;
             len      = (handle->data.card == PN532_CARD_B) ? 3U : 2U;
@@ -1636,7 +1636,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
         case PN532_STEP_LIST_B:
         case PN532_STEP_LIST_F:
             /* One card, of the type that follows. */
-            frame[0] = PN532_COMMAND_LIST;
+            frame[0] = PN532_CMD_LIST;
             frame[1] = 1U;
 
             if ((step == PN532_STEP_LIST_F) ||
@@ -1680,7 +1680,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
             break;
 
         case PN532_STEP_VERSION:
-            frame[0] = PN532_COMMAND_THROUGH;
+            frame[0] = PN532_CMD_THROUGH;
             frame[1] = PN532_CARD_VERSION;
             len      = 2U;
             break;
@@ -1697,7 +1697,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
             break;
 
         case PN532_STEP_PASSWORD:
-            frame[0] = PN532_COMMAND_THROUGH;
+            frame[0] = PN532_CMD_THROUGH;
             frame[1] = PN532_CARD_PASSWORD;
             (void)memcpy(&frame[2], handle->priv.password, PN532_PASSWORD_SIZE);
             len = 2U + PN532_PASSWORD_SIZE;
@@ -1706,7 +1706,7 @@ static pn532_err_t pn532_start(pn532_t *handle, pn532_step_t step)
         case PN532_STEP_READ:
             if (pn532_reads_pages(handle))
             {
-                frame[0] = PN532_COMMAND_THROUGH;
+                frame[0] = PN532_CMD_THROUGH;
                 frame[1] = PN532_CARD_READ_PAGES;
                 frame[2] = piece.block;
                 frame[3] = piece.block + pn532_pages(piece) - 1U;
